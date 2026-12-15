@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evaluation | Normal vs Advanced RAG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="app-name" href="/">Normal vs Advanced RAG</a>
+    <nav class="tabs" aria-label="Pages">
+      <a href="/" class="tab">Ask</a>
+      <a href="/dashboard.html" class="tab" aria-current="page">Evaluation</a>
+    </nav>
+    <p id="server-status" class="server-status">Connecting to the server…</p>
+  </header>
+
+  <main class="page">
+
+    <header class="dash-head">
+      <div>
+        <h1>Evaluation</h1>
+        <p id="dash-subtitle" class="dash-subtitle">An LLM judge grades both answers after every question.</p>
+      </div>
+      <div class="dash-actions">
+        <span id="live-indicator" class="live" hidden></span>
+        <button id="refresh-button" type="button" class="btn">Refresh</button>
+        <button id="clear-button" type="button" class="btn btn-danger">Clear history</button>
+      </div>
+    </header>
+
+    <section id="dash-empty" class="empty-state" hidden>
+      <h2>Nothing graded yet</h2>
+      <p>Upload a document and ask a question on the <a href="/">Ask</a> page.
+        Both answers are graded automatically and show up here.</p>
+    </section>
+
+    <div id="dash-content" hidden>
+
+      <section class="verdict" aria-label="Summary">
+        <p id="verdict-text" class="verdict-text"></p>
+        <div class="verdict-scores">
+          <div class="verdict-score" data-system="normal">
+            <span class="verdict-name">Normal RAG</span>
+            <span id="avg-normal" class="verdict-number">N/A</span>
+            <span class="verdict-note">average overall score</span>
+          </div>
+          <div class="verdict-score" data-system="advanced">
+            <span class="verdict-name">Advanced RAG</span>
+            <span id="avg-advanced" class="verdict-number">N/A</span>
+            <span class="verdict-note">average overall score</span>
+          </div>
+        </div>
+        <p id="verdict-extra" class="verdict-extra"></p>
+      </section>
+
+      <div class="panels">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Average score per metric</h2>
+              <p>0 is the worst, 1 the best, averaged over all graded questions.</p>
+            </div>
+            <button type="button" class="btn btn-small table-toggle" data-chart="metrics-chart">Show table</button>
+          </div>
+          <div class="legend">
+            <span><i class="system-mark" data-system="normal"></i>Normal RAG</span>
+            <span><i class="system-mark" data-system="advanced"></i>Advanced RAG</span>
+          </div>
+          <div id="metrics-chart" class="bar-chart"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Overall score per question</h2>
+              <p>Overall is the average of the quality metrics for that question.</p>
+            </div>
+            <button type="button" class="btn btn-small table-toggle" data-chart="questions-chart">Show table</button>
+          </div>
+          <div class="legend">
+            <span><i class="system-mark" data-system="normal"></i>Normal RAG</span>
+            <span><i class="system-mark" data-system="advanced"></i>Advanced RAG</span>
+          </div>
+          <div id="questions-chart" class="bar-chart"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Average time</h2>
+              <p>Lower is better. Reranking makes retrieval slower, but it finds better chunks.</p>
+            </div>
+            <button type="button" class="btn btn-small table-toggle" data-chart="latency-chart">Show table</button>
+          </div>
+          <div class="legend">
+            <span><i class="system-mark" data-system="normal"></i>Normal RAG</span>
+            <span><i class="system-mark" data-system="advanced"></i>Advanced RAG</span>
+          </div>
+          <div id="latency-chart" class="bar-chart"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Guardrails</h2>
+              <p>What the safety checks blocked, removed or hid.</p>
+            </div>
+          </div>
+          <div id="guardrail-summary" class="guardrail-summary"></div>
+          <ul id="guardrail-list" class="guardrail-list"></ul>
+        </section>
+      </div>
+
+      <section class="panel panel-table">
+        <div class="panel-head">
+          <div>
+            <h2>Every question</h2>
+            <p>Open a question to see both answers, the claims the judge checked and which chunks were useful.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="runs-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>Question</th>
+                <th class="num">Normal</th>
+                <th class="num">Advanced</th>
+                <th>Winner</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="runs-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="glossary">
+      <h2>What the metrics mean</h2>
+      <dl>
+        <div><dt>Faithfulness</dt><dd>Share of the answer's claims that the chunks support. Low means the LLM made things up.</dd></div>
+        <div><dt>Answer relevancy</dt><dd>Does the answer address the question? The judge rates 1 to 5, shown here as 0 to 1.</dd></div>
+        <div><dt>Context relevance</dt><dd>Share of the 4 retrieved chunks that help answer the question.</dd></div>
+        <div><dt>Context precision</dt><dd>Like context relevance, but useful chunks at the top count more. A reranker should raise it.</dd></div>
+        <div><dt>Context recall</dt><dd>Needs a correct answer. Share of its facts that appear in the retrieved chunks.</dd></div>
+        <div><dt>Answer similarity</dt><dd>Needs a correct answer. How close the answer's meaning is to it (cosine similarity).</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/effects.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

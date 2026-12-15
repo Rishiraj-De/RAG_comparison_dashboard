@@ -1,0 +1,28 @@
+[project]
+name = "adv-rag"
+version = "0.1.0"
+description = "Normal RAG vs Advanced RAG (hybrid search + reranker) with guardrails and an evaluation dashboard"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    # Web server (backend API + serves the HTML/CSS/JS frontend)
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "python-multipart>=0.0.9", # needed by FastAPI to receive uploaded files
+    "python-dotenv>=1.0.0",
+    # LangChain pieces
+    "langchain-core>=1.0.0",
+    "langchain-groq>=1.0.0",
+    "langchain-huggingface>=1.0.0",
+    "langchain-text-splitters>=1.0.0",
+    # Models that run on your own computer (embeddings + reranker)
+    "sentence-transformers>=3.0.0",
+    # Reading PDFs
+    "pymupdf>=1.24.0",
+    # Keyword search (the "BM25" half of hybrid search)
+    "rank-bm25>=0.2.2",
+    "numpy>=2.0.0",
+    # Vector database (stores the chunks + their embeddings)
+    "qdrant-client>=1.15.1",
+    "langchain-qdrant>=1.2.0",
+]
